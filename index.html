@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoundWave — Phele se & Bartaman</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- QRCode CDN Library -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        sw: {
+                            base: '#121212',
+                            card: '#181818',
+                            hover: '#282828',
+                            green: '#1DB954',
+                            greenHover: '#1ed760',
+                            gold: '#f5b942',
+                            teal: '#14b8a6',
+                            muted: '#a7a7a7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+        /* Range sliders for seek and volume */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #535353;
+            height: 4px;
+            border-radius: 999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -4px;
+            background-color: #ffffff;
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+        .group:hover input[type="range"]::-webkit-slider-thumb,
+        input[type="range"]:focus::-webkit-slider-thumb {
+            opacity: 1;
+        }
+        .group:hover input[type="range"]::-webkit-slider-runnable-track {
+            background: #1DB954;
+        }
+
+        /* Card floating play button reveal */
+        .song-card .play-btn-overlay {
+            opacity: 0;
+            transform: translateY(8px);
+            transition: all 0.22s ease;
+        }
+        .song-card:hover .play-btn-overlay,
+        .song-card.playing .play-btn-overlay {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Subtle emblem glow */
+        .logo-glow {
+            filter: drop-shadow(0 0 10px rgba(245, 185, 66, 0.25));
+        }
+
+        /* Equalizer bars */
+        @keyframes eqBounce {
+            0%, 100% { height: 4px; }
+            50% { height: 14px; }
+        }
+        .eq-bar {
+            width: 3px;
+            background-color: #000000;
+            border-radius: 2px;
+            animation: eqBounce 0.8s ease-in-out infinite;
+        }
+        .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+        .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+    </style>
+</head>
+<body class="bg-black text-white font-sans antialiased h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- MAIN APP WORKSPACE -->
+    <div class="flex flex-1 overflow-hidden p-2 gap-2">
+
+        <!-- DESKTOP SIDEBAR -->
+        <aside class="hidden md:flex flex-col w-64 lg:w-72 gap-2 flex-shrink-0">
+            <!-- Brand & Navigation -->
+            <div class="bg-sw-base rounded-lg p-4 flex flex-col gap-4 border border-white/5">
+                <!-- SoundWave Custom SVG Logo -->
+                <div class="flex items-center gap-3 px-1">
+                    <div class="w-12 h-12 rounded-full flex-shrink-0 logo-glow">
+                        <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="SoundWave Logo">
+                            <circle cx="60" cy="60" r="56" fill="#121212" stroke="#f5b942" stroke-width="2.8"/>
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="#14b8a6" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.7"/>
+                            <!-- Peacock Feather -->
+                            <path d="M28 62 C22 42, 36 22, 54 20 C48 38, 42 50, 32 62 Z" fill="#14b8a6" opacity="0.92"/>
+                            <ellipse cx="44" cy="31" rx="5.5" ry="7.5" transform="rotate(-15 44 31)" fill="#1D4ED8"/>
+                            <ellipse cx="44" cy="31" rx="3" ry="4" transform="rotate(-15 44 31)" fill="#f5b942"/>
+                            <!-- Soundwaves -->
+                            <g stroke="#14b8a6" stroke-width="2.4" stroke-linecap="round">
+                                <line x1="16" y1="54" x2="16" y2="66"/>
+                                <line x1="22" y1="48" x2="22" y2="72"/>
+                                <line x1="98" y1="48" x2="98" y2="72"/>
+                                <line x1="104" y1="54" x2="104" y2="66"/>
+                            </g>
+                            <!-- Sitar -->
+                            <g transform="rotate(-32 52 62)">
+                                <ellipse cx="44" cy="80" rx="13" ry="15" fill="#92400E" stroke="#f5b942" stroke-width="1.5"/>
+                                <rect x="41.5" y="22" width="5" height="46" rx="1.5" fill="#B45309" stroke="#f5b942" stroke-width="0.8"/>
+                                <line x1="44" y1="24" x2="44" y2="85" stroke="#FEF3C7" stroke-width="0.9"/>
+                                <circle cx="44" cy="80" r="2.2" fill="#f5b942"/>
+                            </g>
+                            <!-- Electric Guitar -->
+                            <g transform="rotate(32 68 62)">
+                                <path d="M58 68 C52 72, 52 90, 66 94 C80 90, 80 72, 74 68 L70 72 L62 72 Z" fill="#0F766E" stroke="#1DB954" stroke-width="1.5"/>
+                                <rect x="63.5" y="22" width="5" height="48" rx="1" fill="#1F2937" stroke="#14b8a6" stroke-width="0.8"/>
+                                <path d="M62 18 L70 18 L68.5 23 L63.5 23 Z" fill="#f5b942"/>
+                                <rect x="62.5" y="75" width="7" height="2.5" rx="0.5" fill="#1DB954"/>
+                                <rect x="62.5" y="81" width="7" height="2.5" rx="0.5" fill="#1DB954"/>
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="font-extrabold text-xl tracking-tight leading-none bg-gradient-to-r from-sw-gold via-sw-green to-sw-teal bg-clip-text text-transparent">
+                            SoundWave
+                        </div>
+                        <div class="text-[10px] font-semibold text-sw-teal tracking-wider uppercase mt-1">Indian × Western Fusion</div>
+                    </div>
+                </div>
+
+                <!-- Navigation Sections -->
+                <nav class="flex flex-col gap-1">
+                    <button onclick="switchSection('phele-se')" id="nav-phele-se" class="flex items-center gap-3.5 px-3 py-2.5 rounded-md font-bold text-white bg-sw-hover border-l-4 border-sw-green transition">
+                        <i class="fa-solid fa-headphones text-base w-5"></i>
+                        <span>Phele se</span>
+                    </button>
+                    <button onclick="switchSection('bartaman')" id="nav-bartaman" class="flex items-center gap-3.5 px-3 py-2.5 rounded-md font-bold text-sw-muted hover:text-white hover:bg-sw-card border-l-4 border-transparent transition">
+                        <i class="fa-solid fa-fire text-base w-5 text-sw-gold"></i>
+                        <span>Bartaman</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Action & Storage Info Card -->
+            <div class="bg-sw-base rounded-lg p-4 flex-1 flex flex-col overflow-hidden border border-white/5">
+                <div class="bg-sw-card rounded-lg p-4 mb-4 border border-sw-gold/25">
+                    <h3 class="font-bold text-sm mb-1 text-sw-gold">Bartaman me gaana daalo!</h3>
+                    <p class="text-xs text-sw-muted mb-3">Apna MP3/WAV/OGG aur cover photo upload karo. Sab locally IndexedDB me save rahega.</p>
+                    <button onclick="openPublishModal()" class="w-full bg-sw-green hover:bg-sw-greenHover text-black font-bold text-xs px-4 py-2.5 rounded-full hover:scale-[1.02] transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Publish Song
+                    </button>
+                </div>
+
+                <button onclick="openShareModal()" class="w-full bg-sw-hover hover:bg-white/15 text-white font-bold text-xs px-4 py-2.5 rounded-full border border-white/10 transition flex items-center justify-center gap-2 mb-4">
+                    <i class="fa-solid fa-qrcode text-sw-gold"></i> Share / QR Code
+                </button>
+
+                <div class="mt-auto bg-sw-card border border-sw-teal/20 rounded-lg p-3 text-xs">
+                    <div class="flex items-center gap-2 font-semibold text-sw-green mb-1">
+                        <span class="w-2 h-2 rounded-full bg-sw-green animate-pulse"></span>
+                        Local Storage Ready
+                    </div>
+                    <p class="text-sw-muted text-[11px] leading-relaxed">
+                        Songs &amp; Pics: IndexedDB &bull; Likes/Comments: localStorage
+                    </p>
+                    <div id="storage-stats" class="mt-2 pt-2 border-t border-white/10 text-[11px] text-gray-300 flex justify-between">
+                        <span>Phele se: 3</span>
+                        <span>Bartaman: 0</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 bg-sw-base rounded-lg flex flex-col overflow-hidden relative border border-white/5">
+            <!-- Top Sticky Header -->
+            <header class="sticky top-0 z-20 bg-sw-base/95 backdrop-blur-md px-4 md:px-6 py-3.5 flex items-center justify-between gap-3 border-b border-white/5">
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                    <!-- Mobile Logo + Title -->
+                    <div class="flex md:hidden items-center gap-2 flex-shrink-0">
+                        <div class="w-9 h-9 rounded-full logo-glow">
+                            <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="SoundWave Mobile Logo">
+                                <circle cx="60" cy="60" r="56" fill="#121212" stroke="#f5b942" stroke-width="3"/>
+                                <path d="M28 62 C22 42, 36 22, 54 20 C48 38, 42 50, 32 62 Z" fill="#14b8a6"/>
+                                <g transform="rotate(-32 52 62)">
+                                    <ellipse cx="44" cy="80" rx="13" ry="15" fill="#92400E" stroke="#f5b942" stroke-width="1.5"/>
+                                    <rect x="41.5" y="22" width="5" height="46" rx="1.5" fill="#B45309"/>
+                                </g>
+                                <g transform="rotate(32 68 62)">
+                                    <path d="M58 68 C52 72, 52 90, 66 94 C80 90, 80 72, 74 68 Z" fill="#0F766E" stroke="#1DB954" stroke-width="1.5"/>
+                                    <rect x="63.5" y="22" width="5" height="48" rx="1" fill="#1F2937"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <span class="font-extrabold text-sm bg-gradient-to-r from-sw-gold via-sw-green to-sw-teal bg-clip-text text-transparent">SoundWave</span>
+                    </div>
+
+                    <!-- Live Search Bar -->
+                    <div class="relative flex-1 max-w-md">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-sw-muted text-xs sm:text-sm"></i>
+                        <input type="text" id="search-input" oninput="renderSongs()" placeholder="Gaana, artist ya genre khojo..."
+                            class="w-full bg-sw-hover text-white placeholder-sw-muted text-xs sm:text-sm rounded-full pl-9 sm:pl-10 pr-4 py-2 sm:py-2.5 focus:outline-none focus:ring-2 focus:ring-sw-teal/50 transition">
+                    </div>
+                </div>
+
+                <!-- Header Action Buttons -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button onclick="openShareModal()" class="bg-sw-hover hover:bg-white/15 text-white font-bold text-xs px-3 py-2 rounded-full flex items-center gap-1.5 border border-white/10 transition">
+                        <i class="fa-solid fa-qrcode text-sw-gold"></i>
+                        <span class="hidden sm:inline">Share / QR</span>
+                    </button>
+                    <button onclick="openPublishModal()" class="bg-sw-green hover:bg-sw-greenHover text-black font-bold text-xs px-3.5 sm:px-4 py-2 rounded-full flex items-center gap-1.5 hover:scale-105 transition shadow-lg">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span class="hidden sm:inline">Publish</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Body -->
+            <div class="flex-1 overflow-y-auto px-4 md:px-6 py-5 pb-28">
+                <!-- Section Tabs (Phele se / Bartaman) -->
+                <div class="flex flex-wrap items-center gap-2.5 mb-5">
+                    <button onclick="switchSection('phele-se')" id="tab-phele-se"
+                        class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-gradient-to-r from-sw-green to-sw-teal text-black shadow-md">
+                        <i class="fa-solid fa-headphones"></i>
+                        Phele se
+                        <span id="count-phele-se" class="text-[11px] opacity-80">(3)</span>
+                    </button>
+                    <button onclick="switchSection('bartaman')" id="tab-bartaman"
+                        class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-sw-card text-sw-muted hover:text-white border border-white/10">
+                        <i class="fa-solid fa-fire text-sw-gold"></i>
+                        Bartaman
+                        <span id="count-bartaman" class="text-[11px] opacity-80">(0)</span>
+                    </button>
+                </div>
+
+                <!-- Section Heading -->
+                <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+                    <div>
+                        <h1 id="section-title" class="text-2xl md:text-3xl font-extrabold tracking-tight">
+                            Phele se
+                        </h1>
+                        <p id="section-subtitle" class="text-xs sm:text-sm text-sw-muted mt-1">
+                            Pre-loaded Indian-Western fusion demo tracks—bina internet ya external URL ke turant bajao!
+                        </p>
+                    </div>
+                    <button id="bartaman-cta-btn" onclick="openPublishModal()" class="hidden bg-sw-gold/15 text-sw-gold border border-sw-gold/40 hover:bg-sw-gold hover:text-black font-bold text-xs px-4 py-2 rounded-full transition items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Apna Gaana Publish Karo
+                    </button>
+                </div>
+
+                <!-- Single-Song Focus Mode Banner -->
+                <div id="focus-banner" class="hidden flex-wrap items-center justify-between gap-3 bg-emerald-950/70 border border-sw-green/50 rounded-xl px-4 py-3 mb-5">
+                    <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-emerald-100">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sw-green animate-pulse flex-shrink-0"></span>
+                        <span id="focus-banner-text">Now Focusing: sirf chal raha gaana dikh raha hai.</span>
+                    </div>
+                    <button onclick="clearFocusMode()" class="bg-sw-green hover:bg-sw-greenHover text-black font-bold text-xs px-4 py-2 rounded-full transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-grid-2"></i> Sab Gaane Dikhao
+                    </button>
+                </div>
+
+                <!-- Genre Filter Pills -->
+                <div id="genre-filters" class="flex items-center gap-2 overflow-x-auto pb-4 mb-2"></div>
+
+                <!-- Songs Grid -->
+                <div id="songs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="hidden flex-col items-center justify-center py-16 px-4 text-center bg-sw-card rounded-xl border border-dashed border-white/10">
+                    <i id="empty-icon" class="fa-solid fa-microphone-lines text-4xl text-sw-gold mb-3"></i>
+                    <h3 id="empty-title" class="text-base sm:text-lg font-bold mb-1">Abhi Bartaman me koi gaana nahi hai</h3>
+                    <p id="empty-desc" class="text-xs sm:text-sm text-sw-muted mb-4 max-w-sm">Publish button dabao aur apna pehla track (MP3/WAV/OGG) aur cover pic upload karo!</p>
+                    <button onclick="openPublishModal()" class="bg-sw-green hover:bg-sw-greenHover text-black font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full hover:scale-105 transition">
+                        + Publish Song
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- FIXED BOTTOM MUSIC PLAYER -->
+    <footer class="h-20 md:h-24 bg-black border-t border-white/10 px-3 md:px-6 flex items-center justify-between gap-2 md:gap-4 z-30 flex-shrink-0">
+        <!-- Left: Track Info -->
+        <div class="flex items-center gap-3 w-1/3 min-w-[120px] max-w-[300px]">
+            <div id="player-cover" class="w-12 h-12 md:w-14 md:h-14 rounded-md bg-sw-hover flex-shrink-0 overflow-hidden shadow-md flex items-center justify-center border border-white/10">
+                <i class="fa-solid fa-music text-sw-gold"></i>
+            </div>
+            <div class="overflow-hidden">
+                <div id="player-title" class="text-xs md:text-sm font-bold text-white truncate">Select a track</div>
+                <div id="player-artist" class="text-[11px] md:text-xs text-sw-muted truncate">SoundWave</div>
+            </div>
+        </div>
+
+        <!-- Center: Playback Controls & Seek Bar -->
+        <div class="flex flex-col items-center justify-center flex-1 max-w-xl">
+            <div class="flex items-center gap-4 md:gap-6 mb-1.5">
+                <button onclick="playPrev()" class="text-sw-muted hover:text-white transition text-base md:text-lg" title="Previous">
+                    <i class="fa-solid fa-backward-step"></i>
+                </button>
+                <button onclick="togglePlay()" id="player-play-btn" class="w-9 h-9 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition shadow" title="Play / Pause">
+                    <i class="fa-solid fa-play text-sm ml-0.5"></i>
+                </button>
+                <button onclick="playNext()" class="text-sw-muted hover:text-white transition text-base md:text-lg" title="Next">
+                    <i class="fa-solid fa-forward-step"></i>
+                </button>
+            </div>
+            <div class="flex items-center gap-2 w-full group">
+                <span id="current-time" class="text-[10px] md:text-xs text-sw-muted w-8 text-right tabular-nums">0:00</span>
+                <input type="range" id="seek-bar" min="0" max="100" value="0" oninput="seekAudio(this.value)" class="flex-1 h-1">
+                <span id="total-duration" class="text-[10px] md:text-xs text-sw-muted w-8 tabular-nums">0:00</span>
+            </div>
+        </div>
+
+        <!-- Right: Volume Slider -->
+        <div class="hidden sm:flex items-center justify-end gap-2 w-1/3 max-w-[200px] group">
+            <button onclick="toggleMute()" id="mute-btn" class="text-sw-muted hover:text-white transition w-6" title="Mute / Unmute">
+                <i class="fa-solid fa-volume-high text-sm"></i>
+            </button>
+            <input type="range" id="volume-bar" min="0" max="1" step="0.01" value="0.8" oninput="changeVolume(this.value)" class="w-20 md:w-24 h-1">
+        </div>
+    </footer>
+
+    <!-- PUBLISH SONG MODAL (BARTAMAN) -->
+    <div id="publish-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-sw-card border border-sw-gold/30 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex items-center justify-between p-5 border-b border-white/10">
+                <h2 class="text-lg font-extrabold flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up text-sw-green"></i> Bartaman me Gaana Publish Karo
+                </h2>
+                <button onclick="closeModal('publish-modal')" class="text-sw-muted hover:text-white w-8 h-8 rounded-full hover:bg-sw-hover flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="publish-form" onsubmit="handlePublishSong(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-sw-muted uppercase mb-1.5">Song Title *</label>
+                    <input type="text" id="input-title" required placeholder="e.g., Sitar Midnight Groove"
+                        class="w-full bg-sw-hover text-white rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sw-green">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-sw-muted uppercase mb-1.5">Artist Name *</label>
+                        <input type="text" id="input-artist" required placeholder="e.g., Aarav Sharma"
+                            class="w-full bg-sw-hover text-white rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sw-green">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-sw-muted uppercase mb-1.5">Genre *</label>
+                        <select id="input-genre" class="w-full bg-sw-hover text-white rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sw-green">
+                            <option value="Bollywood">Bollywood</option>
+                            <option value="Indie">Indie</option>
+                            <option value="Classical Fusion">Classical Fusion</option>
+                            <option value="Pop">Pop</option>
+                            <option value="Lo-Fi">Lo-Fi</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-sw-muted uppercase mb-1.5">Audio File (MP3 / WAV / OGG) *</label>
+                    <input type="file" id="input-audio-file" accept="audio/*,.mp3,.wav,.ogg" required
+                        class="w-full text-xs text-sw-muted file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-sw-green file:text-black hover:file:bg-sw-greenHover cursor-pointer bg-sw-hover p-2 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-sw-muted uppercase mb-1.5">Cover Photo (Optional)</label>
+                    <input type="file" id="input-cover-file" accept="image/*" onchange="previewCoverPhoto(this)"
+                        class="w-full text-xs text-sw-muted file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white hover:file:bg-white/20 cursor-pointer bg-sw-hover/60 p-2 rounded-lg border border-white/10">
+                    <!-- Live Thumbnail Preview -->
+                    <div id="cover-preview-wrap" class="hidden mt-3 flex items-center gap-3 bg-sw-base p-2.5 rounded-lg border border-sw-gold/30">
+                        <img id="cover-preview-img" src="" alt="Cover Preview" class="w-16 h-16 rounded-md object-cover flex-shrink-0 border border-white/10">
+                        <div class="text-xs text-sw-muted overflow-hidden">
+                            <div class="font-bold text-sw-gold">Cover Photo Preview</div>
+                            <div id="cover-preview-name" class="truncate mt-0.5"></div>
+                        </div>
+                        <button type="button" onclick="clearCoverPreview()" class="ml-auto text-red-400 hover:text-red-300 text-xs font-bold px-2 py-1">Remove</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+                    <button type="button" onclick="closeModal('publish-modal')" class="px-5 py-2 rounded-full text-sm font-bold text-sw-muted hover:text-white transition">Cancel</button>
+                    <button type="submit" id="publish-submit-btn" class="bg-sw-green hover:bg-sw-greenHover text-black font-bold text-sm px-6 py-2.5 rounded-full hover:scale-105 transition flex items-center gap-2">
+                        <i class="fa-solid fa-check"></i> Publish Track
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- COMMENT MODAL -->
+    <div id="comment-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-sw-card border border-sw-teal/30 rounded-xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between p-5 border-b border-white/10">
+                <div class="overflow-hidden">
+                    <h2 class="text-base font-extrabold flex items-center gap-2">
+                        <i class="fa-regular fa-comments text-sw-teal"></i> Comments
+                    </h2>
+                    <p id="comment-song-subtitle" class="text-xs text-sw-gold truncate mt-0.5"></p>
+                </div>
+                <button onclick="closeModal('comment-modal')" class="text-sw-muted hover:text-white w-8 h-8 rounded-full hover:bg-sw-hover flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <!-- Comments List -->
+            <div id="comments-list" class="p-4 space-y-3 overflow-y-auto flex-1 max-h-72"></div>
+            <!-- Post Comment Form -->
+            <form onsubmit="handlePostComment(event)" class="p-4 border-t border-white/10 space-y-2.5 bg-sw-base/60">
+                <input type="text" id="comment-author-input" placeholder="Tumhara naam (optional)"
+                    class="w-full bg-sw-hover text-white rounded-lg px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-sw-teal">
+                <textarea id="comment-text-input" required rows="2" placeholder="Is gaane ke baare me apna comment likho..."
+                    class="w-full bg-sw-hover text-white rounded-lg px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-sw-teal resize-none"></textarea>
+                <button type="submit" class="w-full bg-sw-green hover:bg-sw-greenHover text-black font-bold text-xs py-2.5 rounded-full transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane"></i> Post Comment
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SHARE / QR CODE MODAL -->
+    <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-sw-card border border-sw-gold/30 rounded-xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between p-5 border-b border-white/10">
+                <h2 class="text-lg font-extrabold flex items-center gap-2">
+                    <i class="fa-solid fa-qrcode text-sw-gold"></i> Share &amp; QR Code
+                </h2>
+                <button onclick="closeModal('share-modal')" class="text-sw-muted hover:text-white w-8 h-8 rounded-full hover:bg-sw-hover flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 flex flex-col items-center text-center">
+                <p class="text-xs text-sw-muted mb-3">Apna live SoundWave URL share karo ya phone se scan karne ke liye QR download karo.</p>
+                <div class="w-full mb-4 text-left">
+                    <label class="block text-[11px] font-bold text-sw-muted uppercase mb-1.5">Shareable URL</label>
+                    <input type="text" id="share-url-input" oninput="renderQRCode()"
+                        class="w-full bg-sw-hover text-white rounded-lg px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-sw-teal">
+                </div>
+
+                <!-- QR Canvas Container -->
+                <div id="qr-canvas-wrap" class="bg-white p-3 rounded-xl shadow-lg mb-3 border-2 border-sw-gold/60 flex items-center justify-center">
+                    <canvas id="qr-canvas" width="200" height="200" class="block"></canvas>
+                </div>
+
+                <!-- Clean Offline Fallback -->
+                <div id="qr-fallback" class="hidden w-full bg-sw-hover/80 border border-sw-gold/40 rounded-lg p-3.5 mb-3 text-xs text-sw-gold">
+                    <i class="fa-solid fa-wifi mr-1.5"></i> Offline / CDN unavailable: QR render nahi ho paya, par neeche se link turant copy kar sakte ho!
+                </div>
+
+                <div class="flex items-center gap-2.5 w-full mt-1">
+                    <button type="button" onclick="copyShareLink()" class="flex-1 bg-sw-green hover:bg-sw-greenHover text-black font-bold text-xs py-2.5 px-4 rounded-full flex items-center justify-center gap-2 transition">
+                        <i class="fa-regular fa-copy"></i> Copy Link
+                    </button>
+                    <button type="button" id="qr-download-btn" onclick="downloadQRImage()" class="bg-sw-hover hover:bg-white/15 text-white font-bold text-xs py-2.5 px-4 rounded-full flex items-center justify-center gap-2 border border-white/10 transition">
+                        <i class="fa-solid fa-download"></i> Download PNG
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- AUDIO ELEMENT -->
+    <audio id="audio-player" preload="metadata"></audio>
+
+    <script>
+        /* =========================================================
+           1. CONSTANTS & STATE
+        ========================================================= */
+        const DB_NAME = 'SoundWaveDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'songs';
+        const SOCIAL_STORAGE_KEY = 'soundwave_social_v1';
+        const GENRES = ['All', 'Bollywood', 'Indie', 'Classical Fusion', 'Pop', 'Lo-Fi'];
+        const COVER_GRADIENTS = [
+            'from-amber-600 via-teal-800 to-slate-900',
+            'from-emerald-500 to-teal-950',
+            'from-purple-600 to-indigo-950',
+            'from-rose-500 to-amber-900',
+            'from-cyan-500 to-blue-950'
+        ];
+
+        let db = null;
+        let demoSongs = [];
+        let userSongs = [];
+        let visibleSongs = [];
+        let activeSection = 'phele-se'; // 'phele-se' | 'bartaman'
+        let activeGenre = 'All';
+        let currentSongId = null;
+        let focusedSongId = null; // Single-Song Focus Mode state
+        let activeCommentSongId = null;
+        let activeObjectURL = null;
+        let previewObjectURL = null;
+        let socialData = {};
+
+        const audioEl = document.getElementById('audio-player');
+
+        /* =========================================================
+           2. LOCALSTORAGE SOCIAL ENGINE (LIKES & COMMENTS)
+        ========================================================= */
+        function loadSocialData() {
+            try {
+                const raw = localStorage.getItem(SOCIAL_STORAGE_KEY);
+                socialData = raw ? JSON.parse(raw) : {};
+            } catch (err) {
+                console.warn('localStorage load error:', err);
+                socialData = {};
+            }
+        }
+
+        function saveSocialData() {
+            try {
+                localStorage.setItem(SOCIAL_STORAGE_KEY, JSON.stringify(socialData));
+            } catch (err) {
+                console.warn('localStorage save error:', err);
+            }
+        }
+
+        function getSocial(songId) {
+            if (!socialData[songId]) {
+                socialData[songId] = { likes: 0, liked: false, comments: [] };
+            }
+            return socialData[songId];
+        }
+
+        /* =========================================================
+           3. INDEXEDDB ENGINE (BARTAMAN USER UPLOADS)
+        ========================================================= */
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function saveSongToDB(songObj) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction([STORE_NAME], 'readwrite');
+                const req = tx.objectStore(STORE_NAME).put(songObj);
+                req.onsuccess = () => resolve(true);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function getAllSongsFromDB() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction([STORE_NAME], 'readonly');
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function deleteSongFromDB(id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction([STORE_NAME], 'readwrite');
+                const req = tx.objectStore(STORE_NAME).delete(id);
+                req.onsuccess = () => resolve(true);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        /* =========================================================
+           4. SYNTHESIZED WAV DEMO TRACKS (ZERO EXTERNAL URLS)
+        ========================================================= */
+        function generateSynthWavBlob(frequencies, tempoBpm = 108, durationSec = 12) {
+            const sampleRate = 22050;
+            const numSamples = sampleRate * durationSec;
+            const buffer = new ArrayBuffer(44 + numSamples * 2);
+            const view = new DataView(buffer);
+
+            const writeAscii = (offset, text) => {
+                for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
+            };
+
+            writeAscii(0, 'RIFF');
+            view.setUint32(4, 36 + numSamples * 2, true);
+            writeAscii(8, 'WAVE');
+            writeAscii(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeAscii(36, 'data');
+            view.setUint32(40, numSamples * 2, true);
+
+            const beatDuration = 60 / tempoBpm;
+            let offset = 44;
+
+            for (let i = 0; i < numSamples; i++) {
+                const t = i / sampleRate;
+                const freq = frequencies[Math.floor(t / beatDuration) % frequencies.length];
+                const stepTime = t % beatDuration;
+                const env = Math.min(1, stepTime * 16) * Math.exp(-stepTime * 3.0);
+
+                const wave = (
+                    Math.sin(2 * Math.PI * freq * t) * 0.55 +
+                    Math.sin(2 * Math.PI * (freq * 0.5) * t) * 0.25 +
+                    Math.sin(2 * Math.PI * (freq * 1.5) * t) * 0.12
+                ) * env * 0.45;
+
+                const clamped = Math.max(-1, Math.min(1, wave));
+                view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7FFF, true);
+                offset += 2;
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function createDemoSongs() {
+            return [
+                {
+                    id: 'demo-sitar-sunrise',
+                    title: 'Raag Midnight Lo-Fi',
+                    artist: 'SoundWave Originals',
+                    genre: 'Classical Fusion',
+                    isDemo: true,
+                    gradient: 'from-amber-600 via-teal-800 to-slate-900',
+                    audioBlob: generateSynthWavBlob([261.63, 293.66, 329.63, 392.00, 440.00, 392.00], 98, 12)
+                },
+                {
+                    id: 'demo-monsoon-groove',
+                    title: 'Monsoon Electric Groove',
+                    artist: 'Sitar × Synth Collective',
+                    genre: 'Bollywood',
+                    isDemo: true,
+                    gradient: 'from-emerald-500 to-cyan-900',
+                    audioBlob: generateSynthWavBlob([220.00, 261.63, 329.63, 293.66, 392.00, 329.63], 120, 12)
+                },
+                {
+                    id: 'demo-chai-breeze',
+                    title: 'Chai & Acoustic Breeze',
+                    artist: 'Indie Raaga',
+                    genre: 'Lo-Fi',
+                    isDemo: true,
+                    gradient: 'from-orange-500 to-rose-900',
+                    audioBlob: generateSynthWavBlob([196.00, 246.94, 293.66, 392.00, 293.66, 246.94], 102, 12)
+                }
+            ];
+        }
+
+        /* =========================================================
+           5. INITIALIZATION
+        ========================================================= */
+        async function bootApp() {
+            loadSocialData();
+            demoSongs = createDemoSongs();
+
+            try {
+                await initDB();
+                const stored = await getAllSongsFromDB();
+                userSongs = stored.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            } catch (err) {
+                console.warn('IndexedDB unavailable:', err);
+                showToast('IndexedDB unavailable; running with demo tracks.', 'info');
+            }
+
+            audioEl.volume = 0.8;
+            renderGenreFilters();
+            updateCounts();
+            renderSongs();
+        }
+
+        function updateCounts() {
+            document.getElementById('count-phele-se').textContent = `(${demoSongs.length})`;
+            document.getElementById('count-bartaman').textContent = `(${userSongs.length})`;
+            const stats = document.getElementById('storage-stats');
+            if (stats) {
+                stats.innerHTML = `<span>Phele se: ${demoSongs.length}</span><span>Bartaman: ${userSongs.length}</span>`;
+            }
+        }
+
+        /* =========================================================
+           6. SECTIONS, FILTERS, FOCUS MODE & RENDERING
+        ========================================================= */
+        function switchSection(section) {
+            activeSection = section;
+            focusedSongId = null; // Reset focus mode on section switch
+            const isPheleSe = section === 'phele-se';
+
+            const navP = document.getElementById('nav-phele-se');
+            const navB = document.getElementById('nav-bartaman');
+            navP.className = isPheleSe
+                ? 'flex items-center gap-3.5 px-3 py-2.5 rounded-md font-bold text-white bg-sw-hover border-l-4 border-sw-green transition'
+                : 'flex items-center gap-3.5 px-3 py-2.5 rounded-md font-bold text-sw-muted hover:text-white hover:bg-sw-card border-l-4 border-transparent transition';
+            navB.className = !isPheleSe
+                ? 'flex items-center gap-3.5 px-3 py-2.5 rounded-md font-bold text-white bg-sw-hover border-l-4 border-sw-gold transition'
+                : 'flex items-center gap-3.5 px-3 py-2.5 rounded-md font-bold text-sw-muted hover:text-white hover:bg-sw-card border-l-4 border-transparent transition';
+
+            const tabP = document.getElementById('tab-phele-se');
+            const tabB = document.getElementById('tab-bartaman');
+            tabP.className = isPheleSe
+                ? 'px-5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-gradient-to-r from-sw-green to-sw-teal text-black shadow-md'
+                : 'px-5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-sw-card text-sw-muted hover:text-white border border-white/10';
+            tabB.className = !isPheleSe
+                ? 'px-5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-gradient-to-r from-sw-gold to-sw-green text-black shadow-md'
+                : 'px-5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition bg-sw-card text-sw-muted hover:text-white border border-white/10';
+
+            const title = document.getElementById('section-title');
+            const sub = document.getElementById('section-subtitle');
+            const cta = document.getElementById('bartaman-cta-btn');
+
+            if (isPheleSe) {
+                title.textContent = 'Phele se';
+                sub.textContent = 'Pre-loaded Indian-Western fusion demo tracks—bina internet ya external URL ke turant bajao!';
+                cta.classList.add('hidden');
+                cta.classList.remove('flex');
+            } else {
+                title.textContent = 'Bartaman';
+                sub.textContent = 'Apna khud ka gaana aur cover pic publish karo—sab locally IndexedDB me save rahega.';
+                cta.classList.remove('hidden');
+                cta.classList.add('flex');
+            }
+
+            renderSongs();
+        }
+
+        function clearFocusMode() {
+            focusedSongId = null;
+            renderSongs();
+        }
+
+        function renderGenreFilters() {
+            const container = document.getElementById('genre-filters');
+            container.innerHTML = GENRES.map(genre => {
+                const isActive = activeGenre === genre;
+                return `
+                    <button onclick="setGenre('${escapeJs(genre)}')"
+                        class="px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${isActive ? 'bg-sw-green text-black shadow' : 'bg-sw-hover text-white hover:bg-white/20'}">
+                        ${escapeHtml(genre)}
+                    </button>`;
+            }).join('');
+        }
+
+        function setGenre(genre) {
+            activeGenre = genre;
+            focusedSongId = null;
+            renderGenreFilters();
+            renderSongs();
+        }
+
+        function renderSongs() {
+            updateCounts();
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const source = activeSection === 'phele-se' ? demoSongs : userSongs;
+
+            let filtered = source.filter(song => {
+                const matchesGenre = activeGenre === 'All' || song.genre === activeGenre;
+                const matchesQuery = !query ||
+                    song.title.toLowerCase().includes(query) ||
+                    song.artist.toLowerCase().includes(query) ||
+                    (song.genre && song.genre.toLowerCase().includes(query));
+                return matchesGenre && matchesQuery;
+            });
+
+            const focusBanner = document.getElementById('focus-banner');
+            const grid = document.getElementById('songs-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            // Apply Single-Song Focus Mode
+            if (focusedSongId) {
+                const onlySong = source.filter(s => s.id === focusedSongId);
+                if (onlySong.length > 0) {
+                    filtered = onlySong;
+                    focusBanner.classList.remove('hidden');
+                    focusBanner.classList.add('flex');
+                    document.getElementById('focus-banner-text').textContent = `Now Focusing: "${onlySong[0].title}" — bas yahi song dikh raha hai.`;
+                    grid.className = 'grid grid-cols-1 max-w-sm gap-4';
+                } else {
+                    focusedSongId = null;
+                    focusBanner.classList.add('hidden');
+                    focusBanner.classList.remove('flex');
+                    grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+                }
+            } else {
+                focusBanner.classList.add('hidden');
+                focusBanner.classList.remove('flex');
+                grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+            }
+
+            visibleSongs = filtered;
+
+            if (visibleSongs.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                document.getElementById('empty-title').textContent = activeSection === 'bartaman'
+                    ? 'Abhi Bartaman me koi gaana nahi hai'
+                    : 'Koi matching gaana nahi mila';
+                document.getElementById('empty-desc').textContent = activeSection === 'bartaman'
+                    ? 'Publish button dabao aur apna pehla track (MP3/WAV/OGG) aur cover pic upload karo!'
+                    : 'Doosra search word ya genre pill try karo.';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            grid.innerHTML = visibleSongs.map(song => {
+                const isCurrent = currentSongId === song.id;
+                const isPlaying = isCurrent && !audioEl.paused;
+                const social = getSocial(song.id);
+                const gradient = song.gradient || COVER_GRADIENTS[0];
+
+                const coverMarkup = song.coverDataUrl
+                    ? `<img src="${song.coverDataUrl}" alt="${escapeHtml(song.title)}" class="w-full h-full object-cover">`
+                    : `<div class="w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center">
+                           <i class="fa-solid ${song.isDemo ? 'fa-music' : 'fa-compact-disc'} text-white/40 text-5xl"></i>
+                       </div>`;
+
+                const topBadge = song.isDemo
+                    ? `<span class="absolute top-2 left-2 bg-black/75 text-sw-gold border border-sw-gold/40 text-[10px] font-bold px-2 py-0.5 rounded-full">DEMO</span>`
+                    : `<button onclick="event.stopPropagation(); deleteSong('${escapeJs(song.id)}')" title="Delete Song"
+                           class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/75 text-red-400 hover:text-red-300 hover:bg-black flex items-center justify-center transition z-10">
+                           <i class="fa-solid fa-trash text-xs"></i>
+                       </button>`;
+
+                return `
+                    <div class="song-card group ${isCurrent ? 'playing bg-sw-hover ring-1 ring-sw-green/50' : 'bg-sw-card hover:bg-sw-hover'} rounded-xl p-3.5 transition duration-200 flex flex-col">
+                        <div onclick="playSongById('${escapeJs(song.id)}')" class="relative aspect-square w-full rounded-lg overflow-hidden mb-3 cursor-pointer shadow-lg">
+                            ${coverMarkup}
+                            ${topBadge}
+                            <button type="button" class="play-btn-overlay absolute bottom-2.5 right-2.5 w-11 h-11 rounded-full bg-sw-green hover:bg-sw-greenHover text-black shadow-xl flex items-center justify-center hover:scale-105 transition">
+                                ${isPlaying
+                                    ? `<div class="flex items-end gap-0.5 h-3.5"><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span></div>`
+                                    : `<i class="fa-solid fa-play text-base ml-0.5"></i>`}
+                            </button>
+                        </div>
+
+                        <div onclick="playSongById('${escapeJs(song.id)}')" class="cursor-pointer">
+                            <h3 class="font-bold text-sm truncate ${isCurrent ? 'text-sw-green' : 'text-white'}">${escapeHtml(song.title)}</h3>
+                            <p class="text-xs text-sw-muted truncate mt-0.5">${escapeHtml(song.artist)}</p>
+                        </div>
+
+                        <div class="mt-2.5 flex items-center justify-between">
+                            <span class="text-[10px] font-semibold text-sw-teal bg-white/5 px-2 py-0.5 rounded">${escapeHtml(song.genre)}</span>
+                            ${!song.isDemo ? `<span class="text-[10px] text-sw-green/90"><i class="fa-solid fa-database mr-1"></i>Saved</span>` : ''}
+                        </div>
+
+                        <!-- Like & Comment Actions -->
+                        <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+                            <button onclick="toggleLike('${escapeJs(song.id)}')"
+                                class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition ${social.liked ? 'text-rose-400 bg-rose-500/10' : 'text-sw-muted hover:text-white hover:bg-white/10'}">
+                                <i class="${social.liked ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+                                <span>${social.likes}</span>
+                            </button>
+                            <button onclick="openCommentModal('${escapeJs(song.id)}')"
+                                class="flex items-center gap-1.5 text-xs font-semibold text-sw-muted hover:text-sw-teal hover:bg-white/10 px-2.5 py-1.5 rounded-lg transition">
+                                <i class="fa-regular fa-comment"></i>
+                                <span>${social.comments.length}</span>
+                            </button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        /* =========================================================
+           7. AUDIO PLAYER CONTROLS + SINGLE-SONG FOCUS
+        ========================================================= */
+        function findSongById(id) {
+            return demoSongs.find(s => s.id === id) || userSongs.find(s => s.id === id) || null;
+        }
+
+        function playSongById(id) {
+            const song = findSongById(id);
+            if (!song) return;
+
+            // Activate Single-Song Focus Mode
+            focusedSongId = id;
+
+            if (currentSongId === id && audioEl.src) {
+                togglePlay();
+                renderSongs();
+                return;
+            }
+
+            currentSongId = id;
+            if (activeObjectURL) {
+                URL.revokeObjectURL(activeObjectURL);
+                activeObjectURL = null;
+            }
+
+            if (song.audioBlob) {
+                activeObjectURL = URL.createObjectURL(song.audioBlob);
+                audioEl.src = activeObjectURL;
+            }
+
+            document.getElementById('player-title').textContent = song.title;
+            document.getElementById('player-artist').textContent = song.artist;
+            document.getElementById('seek-bar').value = 0;
+            document.getElementById('current-time').textContent = '0:00';
+
+            const coverBox = document.getElementById('player-cover');
+            if (song.coverDataUrl) {
+                coverBox.innerHTML = `<img src="${song.coverDataUrl}" alt="${escapeHtml(song.title)}" class="w-full h-full object-cover">`;
+            } else {
+                const gradient = song.gradient || COVER_GRADIENTS[0];
+                coverBox.innerHTML = `<div class="w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center"><i class="fa-solid fa-music text-white/80"></i></div>`;
+            }
+
+            audioEl.play().catch(err => {
+                console.warn('Playback blocked:', err);
+                showToast('Play button dabao track start karne ke liye.', 'info');
+            });
+
+            updatePlayPauseUI();
+            renderSongs();
+        }
+
+        function togglePlay() {
+            if (!currentSongId) {
+                const first = visibleSongs[0] || demoSongs[0] || userSongs[0];
+                if (first) playSongById(first.id);
+                return;
+            }
+            if (audioEl.paused) {
+                audioEl.play().catch(() => {});
+            } else {
+                audioEl.pause();
+            }
+            updatePlayPauseUI();
+            renderSongs();
+        }
+
+        function updatePlayPauseUI() {
+            const btn = document.getElementById('player-play-btn');
+            btn.innerHTML = audioEl.paused
+                ? '<i class="fa-solid fa-play text-sm ml-0.5"></i>'
+                : '<i class="fa-solid fa-pause text-sm"></i>';
+        }
+
+        function getQueue() {
+            return activeSection === 'phele-se' ? demoSongs : userSongs;
+        }
+
+        function playNext() {
+            const q = getQueue();
+            if (!q.length) return;
+            const idx = q.findIndex(s => s.id === currentSongId);
+            const next = q[(idx + 1) % q.length];
+            playSongById(next.id);
+        }
+
+        function playPrev() {
+            const q = getQueue();
+            if (!q.length) return;
+            const idx = q.findIndex(s => s.id === currentSongId);
+            const prev = q[(idx - 1 + q.length) % q.length];
+            playSongById(prev.id);
+        }
+
+        function seekAudio(pct) {
+            if (audioEl.duration && !isNaN(audioEl.duration)) {
+                audioEl.currentTime = (pct / 100) * audioEl.duration;
+            }
+        }
+
+        function changeVolume(val) {
+            const vol = Math.max(0, Math.min(1, parseFloat(val)));
+            audioEl.volume = vol;
+            const muteBtn = document.getElementById('mute-btn');
+            if (vol === 0) muteBtn.innerHTML = '<i class="fa-solid fa-volume-xmark text-sm"></i>';
+            else if (vol < 0.5) muteBtn.innerHTML = '<i class="fa-solid fa-volume-low text-sm"></i>';
+            else muteBtn.innerHTML = '<i class="fa-solid fa-volume-high text-sm"></i>';
+        }
+
+        function toggleMute() {
+            const slider = document.getElementById('volume-bar');
+            if (audioEl.volume > 0) {
+                audioEl.dataset.prevVol = audioEl.volume;
+                slider.value = 0;
+                changeVolume(0);
+            } else {
+                const prev = parseFloat(audioEl.dataset.prevVol || 0.8);
+                slider.value = prev;
+                changeVolume(prev);
+            }
+        }
+
+        audioEl.addEventListener('loadedmetadata', () => {
+            if (!isNaN(audioEl.duration) && isFinite(audioEl.duration)) {
+                document.getElementById('total-duration').textContent = formatTime(audioEl.duration);
+            }
+        });
+        audioEl.addEventListener('timeupdate', () => {
+            if (!isNaN(audioEl.duration) && audioEl.duration > 0) {
+                document.getElementById('seek-bar').value = (audioEl.currentTime / audioEl.duration) * 100;
+                document.getElementById('current-time').textContent = formatTime(audioEl.currentTime);
+                document.getElementById('total-duration').textContent = formatTime(audioEl.duration);
+            }
+        });
+        audioEl.addEventListener('ended', playNext);
+        audioEl.addEventListener('play', () => { updatePlayPauseUI(); renderSongs(); });
+        audioEl.addEventListener('pause', () => { updatePlayPauseUI(); renderSongs(); });
+
+        function formatTime(sec) {
+            if (!sec || isNaN(sec)) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        /* =========================================================
+           8. LIKE & COMMENT HANDLERS
+        ========================================================= */
+        function toggleLike(songId) {
+            const s = getSocial(songId);
+            s.liked = !s.liked;
+            s.likes = Math.max(0, s.likes + (s.liked ? 1 : -1));
+            saveSocialData();
+            renderSongs();
+        }
+
+        function openCommentModal(songId) {
+            const song = findSongById(songId);
+            if (!song) return;
+            activeCommentSongId = songId;
+            document.getElementById('comment-song-subtitle').textContent = `${song.title} — ${song.artist}`;
+            renderCommentsList();
+            openModal('comment-modal');
+        }
+
+        function renderCommentsList() {
+            const container = document.getElementById('comments-list');
+            const s = getSocial(activeCommentSongId);
+            if (!s.comments.length) {
+                container.innerHTML = `<div class="text-center text-xs text-sw-muted py-8">Abhi koi comment nahi hai. Pehla comment tum karo!</div>`;
+                return;
+            }
+            container.innerHTML = s.comments.map(c => `
+                <div class="bg-sw-base border border-white/10 rounded-lg p-3">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="text-xs font-bold text-sw-gold">${escapeHtml(c.author)}</span>
+                        <span class="text-[10px] text-sw-muted">${escapeHtml(c.time)}</span>
+                    </div>
+                    <p class="text-xs text-gray-200 leading-relaxed">${escapeHtml(c.text)}</p>
+                </div>`).join('');
+        }
+
+        function handlePostComment(event) {
+            event.preventDefault();
+            if (!activeCommentSongId) return;
+            const author = document.getElementById('comment-author-input').value.trim() || 'Listener';
+            const text = document.getElementById('comment-text-input').value.trim();
+            if (!text) return;
+
+            const s = getSocial(activeCommentSongId);
+            s.comments.unshift({
+                author,
+                text,
+                time: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+            });
+            saveSocialData();
+            document.getElementById('comment-text-input').value = '';
+            renderCommentsList();
+            renderSongs();
+            showToast('Comment post ho gaya!', 'success');
+        }
+
+        /* =========================================================
+           9. PUBLISH & DELETE SONGS (BARTAMAN) + COVER PREVIEW
+        ========================================================= */
+        function openPublishModal() { openModal('publish-modal'); }
+
+        function previewCoverPhoto(input) {
+            const wrap = document.getElementById('cover-preview-wrap');
+            const img = document.getElementById('cover-preview-img');
+            const nameEl = document.getElementById('cover-preview-name');
+            const file = input.files && input.files[0];
+
+            if (previewObjectURL) {
+                URL.revokeObjectURL(previewObjectURL);
+                previewObjectURL = null;
+            }
+
+            if (!file) {
+                wrap.classList.add('hidden');
+                img.src = '';
+                nameEl.textContent = '';
+                return;
+            }
+
+            previewObjectURL = URL.createObjectURL(file);
+            img.src = previewObjectURL;
+            nameEl.textContent = file.name;
+            wrap.classList.remove('hidden');
+        }
+
+        function clearCoverPreview() {
+            const input = document.getElementById('input-cover-file');
+            input.value = '';
+            previewCoverPhoto(input);
+        }
+
+        async function handlePublishSong(event) {
+            event.preventDefault();
+            const btn = document.getElementById('publish-submit-btn');
+            const title = document.getElementById('input-title').value.trim();
+            const artist = document.getElementById('input-artist').value.trim();
+            const genre = document.getElementById('input-genre').value;
+            const audioFile = document.getElementById('input-audio-file').files[0];
+            const coverFile = document.getElementById('input-cover-file').files[0];
+
+            if (!title || !artist || !audioFile) {
+                showToast('Title, Artist aur Audio file zaroori hai!', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+            try {
+                const coverDataUrl = coverFile ? await fileToDataUrl(coverFile) : null;
+                const newSong = {
+                    id: 'user-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    title,
+                    artist,
+                    genre,
+                    isDemo: false,
+                    createdAt: Date.now(),
+                    gradient: COVER_GRADIENTS[Math.floor(Math.random() * COVER_GRADIENTS.length)],
+                    coverDataUrl,
+                    audioBlob: audioFile
+                };
+
+                if (db) await saveSongToDB(newSong);
+                userSongs.unshift(newSong);
+
+                document.getElementById('publish-form').reset();
+                clearCoverPreview();
+                closeModal('publish-modal');
+                switchSection('bartaman');
+                showToast(`"${title}" Bartaman me publish ho gaya!`, 'success');
+            } catch (err) {
+                console.error('Publish error:', err);
+                showToast('Gaana save karne me problem aayi.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Publish Track';
+            }
+        }
+
+        async function deleteSong(id) {
+            try {
+                if (db) await deleteSongFromDB(id);
+                userSongs = userSongs.filter(s => s.id !== id);
+                if (focusedSongId === id) focusedSongId = null;
+                if (currentSongId === id) {
+                    audioEl.pause();
+                    audioEl.src = '';
+                    currentSongId = null;
+                    document.getElementById('player-title').textContent = 'Select a track';
+                    document.getElementById('player-artist').textContent = 'SoundWave';
+                    document.getElementById('player-cover').innerHTML = '<i class="fa-solid fa-music text-sw-gold"></i>';
+                    updatePlayPauseUI();
+                }
+                renderSongs();
+                showToast('Gaana Bartaman se delete ho gaya.', 'info');
+            } catch (err) {
+                console.error('Delete error:', err);
+                showToast('Delete nahi ho paya.', 'error');
+            }
+        }
+
+        function fileToDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        /* =========================================================
+           10. SHARE & QR CODE MODAL (QRCODE CDN + FALLBACK)
+        ========================================================= */
+        function openShareModal() {
+            const input = document.getElementById('share-url-input');
+            input.value = (window.location.href && window.location.href.startsWith('http'))
+                ? window.location.href
+                : 'https://soundwave.app';
+            openModal('share-modal');
+            renderQRCode();
+        }
+
+        function renderQRCode() {
+            const url = document.getElementById('share-url-input').value.trim() || 'https://soundwave.app';
+            const canvas = document.getElementById('qr-canvas');
+            const wrap = document.getElementById('qr-canvas-wrap');
+            const fallback = document.getElementById('qr-fallback');
+            const dlBtn = document.getElementById('qr-download-btn');
+
+            if (window.QRCode && typeof window.QRCode.toCanvas === 'function') {
+                wrap.classList.remove('hidden');
+                fallback.classList.add('hidden');
+                dlBtn.disabled = false;
+                dlBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                window.QRCode.toCanvas(canvas, url, {
+                    width: 200,
+                    margin: 2,
+                    color: { dark: '#121212', light: '#ffffff' }
+                }, (err) => {
+                    if (err) {
+                        wrap.classList.add('hidden');
+                        fallback.classList.remove('hidden');
+                        dlBtn.disabled = true;
+                        dlBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    }
+                });
+            } else {
+                wrap.classList.add('hidden');
+                fallback.classList.remove('hidden');
+                dlBtn.disabled = true;
+                dlBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function copyShareLink() {
+            const input = document.getElementById('share-url-input');
+            input.select();
+            input.setSelectionRange(0, input.value.length);
+
+            let copied = false;
+            try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+
+            if (copied) {
+                showToast('Share link copy ho gaya!', 'success');
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(input.value)
+                    .then(() => showToast('Share link copy ho gaya!', 'success'))
+                    .catch(() => showToast('Link select karke manually copy karo.', 'info'));
+            } else {
+                showToast('Link select karke manually copy karo.', 'info');
+            }
+        }
+
+        function downloadQRImage() {
+            const canvas = document.getElementById('qr-canvas');
+            const a = document.createElement('a');
+            a.download = 'soundwave-qr.png';
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+            showToast('QR code PNG download ho raha hai!', 'success');
+        }
+
+        /* =========================================================
+           11. MODAL, TOAST & ESCAPE HELPERS
+        ========================================================= */
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-sw-green text-black',
+                error: 'bg-red-500 text-white',
+                info: 'bg-sw-hover text-white border border-white/10'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-lg shadow-xl text-xs font-bold transition transform translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeJs(val) {
+            return String(val ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'");
+        }
+
+        window.addEventListener('DOMContentLoaded', bootApp);
+    </script>
+</body>
+</html>
